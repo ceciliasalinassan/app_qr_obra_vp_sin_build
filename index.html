@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#041b49" />
+  <title>QR Obra VP</title>
+  <style>
+    *{box-sizing:border-box}body{margin:0;font-family:Arial,Helvetica,sans-serif;background:#eef3f8;color:#102033}.top{background:linear-gradient(135deg,#03133a,#053f93);color:white;padding:18px;border-radius:0 0 28px 28px;box-shadow:0 8px 24px #0003}.logo{width:210px;max-width:75%;display:block;margin:4px auto 12px}.title{text-align:center;font-size:22px;font-weight:800}.sub{text-align:center;color:#cde7ff;margin-top:4px}.wrap{max-width:980px;margin:auto;padding:14px}.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}.card{background:#fff;border-radius:20px;padding:16px;box-shadow:0 5px 16px #1232;border:1px solid #dce6f1}.big{font-size:28px;font-weight:900;color:#075ec8}.muted{color:#64748b;font-size:13px}.btn{border:0;border-radius:16px;padding:14px 16px;font-weight:800;cursor:pointer;background:#075ec8;color:white;width:100%;font-size:15px}.btn.green{background:#10a651}.btn.red{background:#dc2626}.btn.gray{background:#26364a}.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}input,select{width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:14px;font-size:15px;background:white}table{width:100%;border-collapse:collapse;background:white;border-radius:16px;overflow:hidden}th{background:#03133a;color:white;text-align:left;padding:10px;font-size:13px}td{border-bottom:1px solid #e2e8f0;padding:10px;font-size:13px}.status{display:inline-block;padding:5px 10px;border-radius:99px;background:#dcfce7;color:#166534;font-weight:800}.section{margin-top:14px}.qrbox{text-align:center;padding:16px;border:2px dashed #80b7ff;border-radius:20px;background:#f8fbff}.qr{width:190px;height:190px;image-rendering:pixelated}.footer{text-align:center;color:#64748b;font-size:12px;padding:20px}@media(max-width:700px){.grid{grid-template-columns:1fr}.row{grid-template-columns:1fr}.title{font-size:19px}}
+  </style>
+</head>
+<body>
+  <div class="top"><img class="logo" src="logo.png" alt="Constructora Venegas Pradenas"><div class="title">Sistema QR de Asistencia DS44</div><div class="sub">Control real para obra · Sin build · Listo para Vercel</div></div>
+  <div class="wrap">
+    <div class="grid section">
+      <div class="card"><div class="muted">Trabajadores</div><div class="big" id="stTotal">0</div></div>
+      <div class="card"><div class="muted">Presentes hoy</div><div class="big" id="stPresentes">0</div></div>
+      <div class="card"><div class="muted">Pendientes</div><div class="big" id="stPendientes">0</div></div>
+      <div class="card"><div class="muted">Cumplimiento</div><div class="big" id="stCumplimiento">0%</div></div>
+    </div>
+
+    <div class="grid section">
+      <div class="card">
+        <h2>Registrar asistencia</h2>
+        <label>Trabajador</label><select id="workerSelect"></select><br><br>
+        <div class="row"><button class="btn green" onclick="entrada()">Registrar entrada</button><button class="btn red" onclick="salida()">Registrar salida</button></div>
+        <br><button class="btn gray" onclick="exportCSV()">Exportar CSV</button>
+      </div>
+      <div class="card qrbox">
+        <h2>Credencial QR</h2>
+        <img id="qrImg" class="qr" alt="QR trabajador">
+        <h3 id="qrName"></h3><div class="muted" id="qrInfo"></div>
+      </div>
+    </div>
+
+    <div class="card section">
+      <h2>Agregar trabajador</h2>
+      <div class="row"><input id="nombre" placeholder="Nombre completo"><input id="rut" placeholder="RUT"></div><br>
+      <div class="row"><input id="cargo" placeholder="Cargo"><select id="obra"><option>Construcción Plaza La Capilla</option><option>Proyecto Coihue</option><option>Casa Matriz</option></select></div><br>
+      <button class="btn" onclick="agregarTrabajador()">Agregar trabajador</button>
+    </div>
+
+    <div class="card section">
+      <h2>Registro diario</h2>
+      <div style="overflow-x:auto"><table><thead><tr><th>Trabajador</th><th>RUT</th><th>Cargo</th><th>Obra</th><th>Fecha</th><th>Entrada</th><th>Salida</th><th>Estado</th></tr></thead><tbody id="tabla"></tbody></table></div>
+    </div>
+    <div class="footer">Constructora Venegas Pradenas · Control de asistencia para obra · Datos guardados localmente en el dispositivo</div>
+  </div>
+<script>
+const hoy = new Date().toISOString().slice(0,10);
+let trabajadores = JSON.parse(localStorage.getItem('vp_trabajadores')||'null') || [
+ {nombre:'Juan Pérez',rut:'12.345.678-9',cargo:'Maestro Carpintero',obra:'Construcción Plaza La Capilla'},
+ {nombre:'Carlos Vera',rut:'18.456.789-0',cargo:'Jornal',obra:'Construcción Plaza La Capilla'},
+ {nombre:'Víctor Vera Cisternas',rut:'16.234.111-2',cargo:'Prevención de Riesgos',obra:'Construcción Plaza La Capilla'}
+];
+let asistencia = JSON.parse(localStorage.getItem('vp_asistencia')||'[]');
+function save(){localStorage.setItem('vp_trabajadores',JSON.stringify(trabajadores));localStorage.setItem('vp_asistencia',JSON.stringify(asistencia));render()}
+function hora(){return new Date().toLocaleTimeString('es-CL',{hour:'2-digit',minute:'2-digit'})}
+function selected(){return trabajadores[document.getElementById('workerSelect').value]}
+function entrada(){let w=selected();let r=asistencia.find(a=>a.rut===w.rut&&a.fecha===hoy); if(r){alert('Ya tiene entrada registrada hoy');return} asistencia.push({...w,fecha:hoy,entrada:hora(),salida:'',estado:'Presente'});save()}
+function salida(){let w=selected();let r=[...asistencia].reverse().find(a=>a.rut===w.rut&&a.fecha===hoy&&!a.salida); if(!r){alert('No tiene entrada pendiente de salida');return} r.salida=hora();save()}
+function agregarTrabajador(){let n=nombre.value.trim(), r=rut.value.trim(), c=cargo.value.trim(), o=obra.value; if(!n||!r||!c){alert('Completa nombre, RUT y cargo');return} trabajadores.push({nombre:n,rut:r,cargo:c,obra:o}); nombre.value=rut.value=cargo.value=''; save()}
+function qrUrl(w){return 'https://api.qrserver.com/v1/create-qr-code/?size=220x220&data='+encodeURIComponent(JSON.stringify(w))}
+function exportCSV(){let h=['Trabajador','RUT','Cargo','Obra','Fecha','Entrada','Salida','Estado'];let rows=asistencia.map(a=>[a.nombre,a.rut,a.cargo,a.obra,a.fecha,a.entrada,a.salida,a.estado]);let csv=[h,...rows].map(r=>r.join(';')).join('\n');let blob=new Blob([csv],{type:'text/csv;charset=utf-8'});let url=URL.createObjectURL(blob);let a=document.createElement('a');a.href=url;a.download='asistencia_vp_'+hoy+'.csv';a.click()}
+function render(){let sel=workerSelect.value||0;workerSelect.innerHTML=trabajadores.map((w,i)=>`<option value="${i}">${w.nombre} - ${w.cargo}</option>`).join('');workerSelect.value=Math.min(sel,trabajadores.length-1);let w=selected();qrImg.src=qrUrl(w);qrName.textContent=w.nombre;qrInfo.textContent=w.rut+' · '+w.cargo+' · '+w.obra;let hoyReg=asistencia.filter(a=>a.fecha===hoy);stTotal.textContent=trabajadores.length;stPresentes.textContent=hoyReg.length;stPendientes.textContent=Math.max(0,trabajadores.length-hoyReg.length);stCumplimiento.textContent=trabajadores.length?Math.round(hoyReg.length/trabajadores.length*100)+'%':'0%';tabla.innerHTML=asistencia.slice().reverse().map(a=>`<tr><td>${a.nombre}</td><td>${a.rut}</td><td>${a.cargo}</td><td>${a.obra}</td><td>${a.fecha}</td><td>${a.entrada}</td><td>${a.salida||'Pendiente'}</td><td><span class="status">${a.estado}</span></td></tr>`).join('')}
+workerSelect.onchange=render;render();
+</script>
+</body></html>
